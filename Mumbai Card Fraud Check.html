@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mumbai Card Fraud Check</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f4ef;--panel:#fff;--ink:#16202e;--mute:#5d6877;--line:#d9d5ca;--ok:#1f7a4d;--okbg:#e4f2ea;--bad:#b3261e;--badbg:#fbe9e7;--acc:#16202e;--accink:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151d;--panel:#192130;--ink:#e8ecf2;--mute:#9aa6b8;--line:#2c374a;--ok:#5fd09a;--okbg:#14301f;--bad:#ff8a80;--badbg:#3a1a18;--acc:#e8ecf2;--accink:#10151d}}
+:root[data-theme="dark"]{--bg:#10151d;--panel:#192130;--ink:#e8ecf2;--mute:#9aa6b8;--line:#2c374a;--ok:#5fd09a;--okbg:#14301f;--bad:#ff8a80;--badbg:#3a1a18;--acc:#e8ecf2;--accink:#10151d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2{font-family:"Fraunces",Georgia,serif;font-weight:600;letter-spacing:-.01em;margin:0}
+main{max-width:1020px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:clamp(1.7rem,4vw,2.4rem)}
+.sub{color:var(--mute);margin:6px 0 22px;max-width:60ch}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:20px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:.88rem;color:var(--mute);margin:10px 0 4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=range]{padding:0}
+.chk{display:flex;gap:8px;align-items:center;margin:12px 0 0;color:var(--ink);font-size:1rem}
+.chk input{width:auto}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+button{font:inherit;border-radius:6px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+button.p{background:var(--acc);color:var(--accink);border-color:var(--acc);width:100%;margin-top:16px;padding:12px;font-weight:600}
+.verdict{border-radius:8px;padding:18px;margin-bottom:16px}
+.verdict.ok{background:var(--okbg);color:var(--ok)}.verdict.bad{background:var(--badbg);color:var(--bad)}
+.big{font-family:"Fraunces",Georgia,serif;font-size:3rem;line-height:1;font-weight:600}
+.vt{font-weight:600;margin-top:6px}
+.bar{height:10px;border-radius:5px;background:var(--line);position:relative;margin:14px 0 4px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:currentColor}
+.bar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+h2{font-size:1.15rem;margin:4px 0 10px}
+.f{display:grid;grid-template-columns:130px 1fr 52px;gap:8px;align-items:center;font-size:.9rem;margin:6px 0}
+.f span.t{height:8px;background:var(--line);border-radius:4px;position:relative}
+.f span.t i{position:absolute;top:0;bottom:0;border-radius:4px}
+.f em{font-style:normal;color:var(--mute);text-align:right}
+.note{color:var(--mute);font-size:.85rem;margin-top:14px}
+</style></head><body><main>
+<h1>Mumbai card fraud check</h1>
+<p class="sub">Enter a card transaction and get a fraud probability, with the factors that pushed the score up or down.</p>
+<div class="grid">
+<section class="panel">
+<div class="presets"><button type="button" data-p="normal">Load: everyday purchase</button><button type="button" data-p="risky">Load: suspicious purchase</button></div>
+<div class="row">
+<div><label for="Amount_INR">Amount (₹)</label><input id="Amount_INR" type="number" min="50" step="100"></div>
+<div><label for="Customer_Age">Customer age</label><input id="Customer_Age" type="number" min="18" max="90"></div>
+<div><label for="Transaction_Hour">Hour of day: <span id="hv"></span></label><input id="Transaction_Hour" type="range" min="0" max="23"></div>
+<div><label for="Day_Of_Week">Day of week</label><select id="Day_Of_Week"><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></div>
+<div><label for="Location">Location</label><select id="Location"></select></div>
+<div><label for="Merchant_Category">Merchant category</label><select id="Merchant_Category"></select></div>
+<div><label for="Transaction_Type">Transaction type</label><select id="Transaction_Type"></select></div>
+<div><label for="Device_Type">Device</label><select id="Device_Type"></select></div>
+<div><label for="Card_Type">Card type</label><select id="Card_Type"></select></div>
+<div><label for="Distance_From_Home_km">Distance from home (km)</label><input id="Distance_From_Home_km" type="number" min="0" step="1"></div>
+<div><label for="Txn_Count_Last_24h">Transactions in last 24 h</label><input id="Txn_Count_Last_24h" type="number" min="0"></div>
+<div><label for="thr">Alert threshold: <span id="tv"></span></label><input id="thr" type="range" min="10" max="90" value="50"></div>
+</div>
+<label class="chk"><input id="Is_International" type="checkbox"> International transaction</label>
+<label class="chk"><input id="Is_New_Device" type="checkbox"> New or unrecognised device</label>
+<button class="p" id="go" type="button">Check transaction</button>
+</section>
+<section>
+<div id="verdict" class="verdict ok"><div class="big" id="pct">–</div><div class="vt" id="vt">Fill in the details to see a result.</div>
+<div class="bar"><i id="fill" style="width:0"></i><b id="mark" style="left:50%"></b></div></div>
+<div class="panel"><h2>What drove this score</h2><div id="why"><p class="note">Factors appear after you check a transaction.</p></div>
+<p class="note">Model: logistic regression trained on 4,000 simulated Mumbai transactions (recall 0.70, precision 0.29 on held-out data). Expect false alarms. It is a learning tool, not for real card decisions.</p></div>
+</section></div></main>
+<script>
+const M={"intercept": -0.41467800365970847, "num": {"Transaction_Hour": {"mean": 13.658125, "scale": 5.512031974179304, "w": -0.08744901863727589}, "Amount_INR": {"mean": 2506.07089375, "scale": 4295.320987161351, "w": 0.7709418270447634}, "Customer_Age": {"mean": 36.598125, "scale": 10.509299286078734, "w": -0.08271606108490816}, "Distance_From_Home_km": {"mean": 9.0774375, "scale": 8.847315464794603, "w": 0.5939636439814572}, "Txn_Count_Last_24h": {"mean": 1.57875, "scale": 1.258738828153005, "w": 0.2790415872175227}, "Is_International": {"mean": 0.0590625, "scale": 0.23574164055963892, "w": 0.453798005676486}, "Is_New_Device": {"mean": 0.096875, "scale": 0.2957874817753449, "w": 0.5515542553797619}, "Day_Of_Week": {"mean": 2.9678125, "scale": 2.0195671478917827, "w": -0.011763552378570023}}, "cat": {"Location": {"Andheri": -0.23966807659258174, "Bandra": 0.1545882796068973, "Borivali": 0.1762461222544304, "Colaba": -0.2817567400202931, "Dadar": -0.09666584167782011, "Ghatkopar": -0.041080778739524475, "Juhu": -0.05815000406816574, "Kurla": 0.015472485138733932, "Lower Parel": -0.2606919879575437, "Malad": 0.4701674109551576, "Navi Mumbai": 0.26814942048446017, "Powai": -0.09746459790294452, "Thane": -0.11705561922491489, "Worli": -0.08176618785939038}, "Merchant_Category": {"Electronics": 0.3325122487736133, "Entertainment": 0.15120832681952384, "Fashion": -0.3205247035084926, "Fuel": -0.21737583183443057, "Grocery": 0.1558979327093109, "Healthcare": -0.3399593451661355, "Jewellery": 0.23848487127052306, "Restaurant": -0.03070718196561763, "Travel": -0.04963162197778747, "Utilities": -0.10958081072400361}, "Device_Type": {"ATM": -0.7455051734002379, "Desktop": 0.006987789450365331, "Mobile": 0.02292406985613943, "POS Terminal": -0.3641351366464156, "Tablet": 0.6168408317254271, "Unknown": 0.2732115034112207}, "Transaction_Type": {"ATM": -0.014343398985497335, "Contactless": -0.4512783283416621, "Online": 0.6982398280176424, "POS": -0.0780210357757116, "Recurring": -0.3442731805182734}, "Card_Type": {"Gold": 0.07225891657841974, "Platinum": -0.10735731387051736, "Silver": -0.15457771831139733}}};
+const $=id=>document.getElementById(id);
+const label={Amount_INR:"Amount",Customer_Age:"Customer age",Transaction_Hour:"Hour of day",Day_Of_Week:"Day of week",Distance_From_Home_km:"Distance from home",Txn_Count_Last_24h:"Recent activity",Is_International:"International",Is_New_Device:"New device",Location:"Location",Merchant_Category:"Merchant",Device_Type:"Device",Transaction_Type:"Transaction type",Card_Type:"Card type"};
+for(const c in M.cat){const s=$(c);Object.keys(M.cat[c]).forEach(v=>s.add(new Option(v,v)))}
+const P={normal:{Amount_INR:1800,Customer_Age:34,Transaction_Hour:13,Day_Of_Week:2,Location:"Andheri",Merchant_Category:"Grocery",Transaction_Type:"Contactless",Device_Type:"POS Terminal",Card_Type:"Gold",Distance_From_Home_km:3,Txn_Count_Last_24h:1,Is_International:0,Is_New_Device:0},
+risky:{Amount_INR:78000,Customer_Age:41,Transaction_Hour:2,Day_Of_Week:5,Location:"Colaba",Merchant_Category:"Electronics",Transaction_Type:"Online",Device_Type:"Mobile",Card_Type:"Platinum",Distance_From_Home_km:35,Txn_Count_Last_24h:6,Is_International:1,Is_New_Device:1}};
+function load(k){const p=P[k];for(const id in p){const e=$(id);e.type==="checkbox"?e.checked=!!p[id]:e.value=p[id]}$("hv").textContent=$("Transaction_Hour").value+":00";run()}
+function run(){
+ let z=M.intercept;const parts={};
+ for(const n in M.num){const raw=n==="Day_Of_Week"?+$(n).value:+$(n).value;const c=(raw-M.num[n].mean)/M.num[n].scale*M.num[n].w;parts[n]=c;z+=c}
+ for(const n of ["Is_International","Is_New_Device"]){/* checkboxes handled below */}
+ for(const c in M.cat){const w=M.cat[c][$(c).value]||0;parts[c]=w;z+=w}
+ const p=1/(1+Math.exp(-z)),t=+$("thr").value/100;
+ $("pct").textContent=(p*100).toFixed(0)+"%";
+ const bad=p>=t;$("verdict").className="verdict "+(bad?"bad":"ok");
+ $("vt").textContent=bad?"Likely fraud. Hold the transaction and verify with the cardholder.":"Looks genuine. No action needed.";
+ $("fill").style.width=(p*100)+"%";$("mark").style.left=(t*100)+"%";
+ const top=Object.entries(parts).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,6),mx=Math.max(...top.map(x=>Math.abs(x[1])),.01);
+ $("why").innerHTML=top.map(([k,v])=>`<div class="f"><span>${label[k]}</span><span class="t"><i style="${v>=0?"left:50%;background:var(--bad)":"right:50%;background:var(--ok)"};width:${Math.abs(v)/mx*50}%"></i></span><em>${v>=0?"+":"−"}${Math.abs(v).toFixed(2)}</em></div>`).join("")+`<p class="note">Red pushes toward fraud, green toward genuine.</p>`;
+}
+// checkboxes feed the numeric flags (value must be 0/1)
+for(const n of ["Is_International","Is_New_Device"]){const cb=$(n);Object.defineProperty(cb,"value",{get(){return cb.checked?1:0},set(v){}})}
+document.querySelectorAll("input,select").forEach(e=>e.addEventListener("input",()=>{$("hv").textContent=$("Transaction_Hour").value+":00";$("tv").textContent=$("thr").value+"%";run()}));
+document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>load(b.dataset.p));
+$("go").onclick=run;$("tv").textContent="50%";load("risky");
+</script></body></html>
